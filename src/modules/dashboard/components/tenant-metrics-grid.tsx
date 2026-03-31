@@ -9,9 +9,9 @@ export function TenantMetricsGrid() {
   return (
     <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
       {metrics.map((metric) => (
-        <div key={metric.label} className="surface p-6">
+        <div key={metric.label} className="surface interactive-card p-5">
           <p className="text-sm text-muted-foreground">{metric.label}</p>
-          <p className="mt-3 text-3xl font-semibold">{metric.value}</p>
+          <p className="mt-2 text-[1.75rem] font-semibold leading-none">{metric.value}</p>
           <p className="mt-2 text-sm text-accent">{metric.helper}</p>
         </div>
       ))}

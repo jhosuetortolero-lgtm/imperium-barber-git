@@ -55,7 +55,7 @@ export default async function HomePage() {
 
             <div className="mt-10 grid gap-3">
               {highlights.map((item) => (
-                <div key={item} className="rounded-2xl border border-border/80 bg-black/10 px-4 py-4 text-sm text-foreground/90">
+                <div key={item} className="interactive-card rounded-2xl border border-border/80 bg-black/10 px-3 py-3 text-sm text-foreground/90">
                   {item}
                 </div>
               ))}
@@ -63,7 +63,7 @@ export default async function HomePage() {
           </div>
 
           <div className="grid gap-6">
-            <div className="surface luxury-frame overflow-hidden p-8">
+            <div className="surface interactive-card luxury-frame overflow-hidden p-7">
               <p className="text-sm uppercase tracking-[0.25em] text-muted-foreground">{t("signatureAtmosphere")}</p>
               <div className="mt-5 rounded-[2rem] border border-border/80 bg-[linear-gradient(145deg,rgba(28,22,18,0.92),rgba(15,13,12,0.98))] p-6">
                 <div className="flex items-center justify-between">
@@ -84,7 +84,7 @@ export default async function HomePage() {
               </div>
             </div>
 
-            <div className="surface luxury-frame p-8">
+            <div className="surface interactive-card luxury-frame p-7">
               <p className="text-sm uppercase tracking-[0.25em] text-muted-foreground">{t("curatedDirection")}</p>
               <div className="mt-5 space-y-4">
                 {experienceNotes.map((note) => (
@@ -94,7 +94,7 @@ export default async function HomePage() {
                   </div>
                 ))}
               </div>
-              <div className="mt-8 rounded-[1.75rem] border border-primary/30 bg-primary/10 p-5">
+              <div className="interactive-card mt-8 rounded-[1.75rem] border border-primary/30 bg-primary/10 p-4">
                 <p className="text-sm text-muted-foreground">{t("starterPlan")}</p>
                 <p className="mt-2 text-4xl font-semibold text-primary">
                   {formatCurrency(pricingCards[0].prices[currency], currency, locale)}

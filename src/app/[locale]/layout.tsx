@@ -21,11 +21,18 @@ export default async function LocaleLayout({
   return (
     <NextIntlClientProvider messages={messages}>
       <AppProviders locale={locale}>
-        <div
-          className="right-4 top-4 z-[9999] lg:right-8 lg:top-6"
-          style={{ position: "fixed" }}
-        >
-          <LocaleSwitcher currentLocale={locale} />
+        <div className="fixed right-4 top-4 z-[10000] lg:right-8 lg:top-6">
+          <div
+            className="pointer-events-auto"
+            style={{
+              position: "fixed",
+              top: "16px",
+              right: "16px",
+              zIndex: 10000
+            }}
+          >
+            <LocaleSwitcher currentLocale={locale} />
+          </div>
         </div>
         {children}
       </AppProviders>
