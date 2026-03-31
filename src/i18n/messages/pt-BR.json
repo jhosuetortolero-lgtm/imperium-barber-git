@@ -1,0 +1,40 @@
+{
+  "marketing": {
+    "home": {
+      "title": "Imperium Barber",
+      "pricing": "Precos",
+      "login": "Entrar",
+      "startTrial": "Iniciar teste",
+      "seePlans": "Ver planos",
+      "eyebrow": "SaaS premium para barbearias de alto padrao",
+      "headline": "Neon atual sobre atmosfera vintage de uma barbearia de luxo.",
+      "description": "Plataforma multi-tenant para assinatura recorrente, agenda, pagamentos, relatorios e um assistente de IA que opera no contexto da sua marca com acabamento visual mais sofisticado.",
+      "highlights": [
+        "Agenda e operacao multi-tenant com isolamento seguro por barbearia.",
+        "Assinatura recorrente com billing global, Google Calendar e IA contextual.",
+        "Visual premium para um produto vendavel em posicionamento alto padrao."
+      ],
+      "signatureAtmosphere": "Atmosfera exclusiva",
+      "vipRoom": "Sala VIP",
+      "luxuryCut": "Corte de Luxo",
+      "curatedDirection": "Direcao criativa",
+      "experienceNotes": {
+        "environmentLabel": "Ambiente",
+        "environmentValue": "Vintage lounge com neon esmeralda",
+        "styleLabel": "Estilo",
+        "styleValue": "Luxo discreto, metais dourados e madeira escura",
+        "toneLabel": "Tom",
+        "toneValue": "Barbearia executiva, moderna e memoravel"
+      },
+      "starterPlan": "Plano de entrada",
+      "monthlyPerShop": "mensal por barbearia"
+    },
+    "pricing": {
+      "eyebrow": "Pricing global",
+      "title": "Planos pensados para recorrencia e escala",
+      "description": "Precificacao preparada para BRL, USD e EUR, com limites por plano e expansao internacional.",
+      "mostSold": "Mais vendido",
+      "monthly": "mensal"
+    }
+  }
+}

@@ -1,0 +1,40 @@
+{
+  "marketing": {
+    "home": {
+      "title": "Imperium Barber",
+      "pricing": "Pricing",
+      "login": "Sign in",
+      "startTrial": "Start trial",
+      "seePlans": "See plans",
+      "eyebrow": "Premium SaaS for high-end barbershops",
+      "headline": "Modern neon over the vintage atmosphere of a luxury barbershop.",
+      "description": "A multi-tenant platform for recurring subscriptions, scheduling, payments, reporting and an AI assistant that operates inside your brand context with a more sophisticated finish.",
+      "highlights": [
+        "Multi-tenant operations and scheduling with secure shop isolation.",
+        "Recurring billing with global pricing, Google Calendar and contextual AI.",
+        "A premium visual language for a product positioned at the high end."
+      ],
+      "signatureAtmosphere": "Signature atmosphere",
+      "vipRoom": "VIP Room",
+      "luxuryCut": "Luxury Cut",
+      "curatedDirection": "Curated direction",
+      "experienceNotes": {
+        "environmentLabel": "Environment",
+        "environmentValue": "Vintage lounge with emerald neon",
+        "styleLabel": "Style",
+        "styleValue": "Discreet luxury, golden metals and dark wood",
+        "toneLabel": "Tone",
+        "toneValue": "Executive, modern and memorable barbershop"
+      },
+      "starterPlan": "Starter plan",
+      "monthlyPerShop": "monthly per barbershop"
+    },
+    "pricing": {
+      "eyebrow": "Global pricing",
+      "title": "Plans designed for recurring growth",
+      "description": "Pricing ready for BRL, USD and EUR with plan limits and international expansion.",
+      "mostSold": "Best seller",
+      "monthly": "monthly"
+    }
+  }
+}

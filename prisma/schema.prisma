@@ -1,0 +1,659 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserStatus {
+  ACTIVE
+  INVITED
+  SUSPENDED
+  BLOCKED
+}
+
+enum MembershipRole {
+  PLATFORM_SUPER_ADMIN
+  TENANT_ADMIN
+  BARBER
+  CUSTOMER
+}
+
+enum TenantStatus {
+  ACTIVE
+  TRIALING
+  PAST_DUE
+  SUSPENDED
+  CANCELLED
+}
+
+enum SubscriptionStatus {
+  TRIALING
+  ACTIVE
+  PAST_DUE
+  CANCELED
+  INCOMPLETE
+  UNPAID
+}
+
+enum BillingInterval {
+  MONTHLY
+  YEARLY
+}
+
+enum CurrencyCode {
+  BRL
+  USD
+  EUR
+}
+
+enum LocaleCode {
+  PT_BR
+  EN_US
+  ES_ES
+}
+
+enum AppointmentStatus {
+  PENDING
+  CONFIRMED
+  CANCELLED
+  COMPLETED
+  NO_SHOW
+}
+
+enum PaymentStatus {
+  PENDING
+  PAID
+  FAILED
+  REFUNDED
+  EXPIRED
+}
+
+enum PaymentType {
+  APPOINTMENT
+  SUBSCRIPTION
+  DEPOSIT
+}
+
+enum NotificationChannel {
+  EMAIL
+  IN_APP
+  WHATSAPP
+}
+
+enum NotificationStatus {
+  PENDING
+  SENT
+  FAILED
+  CANCELED
+}
+
+enum IntegrationProvider {
+  GOOGLE
+  STRIPE
+  OPENAI
+}
+
+enum AuditActorType {
+  USER
+  SYSTEM
+  AI_AGENT
+}
+
+enum AIMessageRole {
+  SYSTEM
+  USER
+  ASSISTANT
+  TOOL
+}
+
+enum AIConversationStatus {
+  ACTIVE
+  CLOSED
+  HANDOFF_REQUIRED
+}
+
+model User {
+  id                   String               @id @default(cuid())
+  email                String               @unique
+  emailVerifiedAt      DateTime?
+  passwordHash         String?
+  name                 String
+  imageUrl             String?
+  phone                String?
+  preferredLocale      LocaleCode?
+  preferredCurrency    CurrencyCode?
+  status               UserStatus           @default(ACTIVE)
+  lastLoginAt          DateTime?
+  createdAt            DateTime             @default(now())
+  updatedAt            DateTime             @updatedAt
+  deletedAt            DateTime?
+  accounts             Account[]
+  sessions             Session[]
+  memberships          Membership[]
+  customerProfiles     CustomerProfile[]
+  aiConversations      AIConversation[]
+  aiMessages           AIMessage[]
+  auditLogs            AuditLog[]
+  notifications        Notification[]
+  barberProfile        Barber?
+}
+
+model Account {
+  id                 String  @id @default(cuid())
+  userId             String
+  type               String
+  provider           String
+  providerAccountId  String
+  refreshToken       String? @db.Text
+  accessToken        String? @db.Text
+  expiresAt          Int?
+  tokenType          String?
+  scope              String?
+  idToken            String? @db.Text
+  sessionState       String?
+  user               User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+  @@index([userId])
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+
+  @@unique([identifier, token])
+}
+
+model Tenant {
+  id                       String               @id @default(cuid())
+  slug                     String               @unique
+  name                     String
+  legalName                String?
+  description              String?
+  logoUrl                  String?
+  phone                    String?
+  email                    String?
+  websiteUrl               String?
+  timezone                 String               @default("America/Sao_Paulo")
+  status                   TenantStatus         @default(TRIALING)
+  primaryLocale            LocaleCode           @default(PT_BR)
+  primaryCurrency          CurrencyCode         @default(BRL)
+  customDomain             String?              @unique
+  cancellationPolicy       String?
+  cancellationWindowMin    Int                  @default(180)
+  rescheduleWindowMin      Int                  @default(180)
+  requiresOnlinePayment    Boolean              @default(false)
+  allowsDeposit            Boolean              @default(false)
+  depositPercentageBps     Int?
+  googleCalendarEnabled    Boolean              @default(false)
+  aiAssistantEnabled       Boolean              @default(true)
+  createdAt                DateTime             @default(now())
+  updatedAt                DateTime             @updatedAt
+  deletedAt                DateTime?
+  addresses                Address[]
+  memberships              Membership[]
+  subscription             Subscription?
+  barbers                  Barber[]
+  customerProfiles         CustomerProfile[]
+  services                 Service[]
+  appointments             Appointment[]
+  payments                 Payment[]
+  invoices                 BillingInvoice[]
+  workingHours             WorkingHour[]
+  timeOffs                 TimeOff[]
+  notifications            Notification[]
+  integrations             IntegrationConnection[]
+  auditLogs                AuditLog[]
+  aiConversations          AIConversation[]
+  aiMessages               AIMessage[]
+  tenantSettings           TenantSettings?
+  localeSettings           LocaleSettings?
+  currencySettings         CurrencySettings?
+
+  @@index([status])
+  @@index([primaryLocale, primaryCurrency])
+}
+
+model Address {
+  id          String   @id @default(cuid())
+  tenantId    String
+  label       String?
+  line1       String
+  line2       String?
+  city        String
+  state       String?
+  postalCode  String?
+  countryCode String   @default("BR")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  tenant      Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+}
+
+model Membership {
+  id          String         @id @default(cuid())
+  tenantId    String?
+  userId      String
+  role        MembershipRole
+  isDefault   Boolean        @default(false)
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+  tenant      Tenant?        @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  user        User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, userId, role])
+  @@index([userId])
+  @@index([tenantId, role])
+}
+
+model Plan {
+  id                          String          @id @default(cuid())
+  code                        String          @unique
+  name                        String
+  description                 String?
+  isActive                    Boolean         @default(true)
+  interval                    BillingInterval @default(MONTHLY)
+  barberLimit                 Int?
+  monthlyAppointmentLimit     Int?
+  locationLimit               Int?
+  includesAiAssistant         Boolean         @default(true)
+  includesGoogleCalendar      Boolean         @default(true)
+  createdAt                   DateTime        @default(now())
+  updatedAt                   DateTime        @updatedAt
+  prices                      PlanPrice[]
+  subscriptions               Subscription[]
+
+  @@index([isActive])
+}
+
+model PlanPrice {
+  id            String       @id @default(cuid())
+  planId        String
+  currencyCode  CurrencyCode
+  countryCode   String?
+  amountMinor   Int
+  trialDays     Int?
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+  plan          Plan         @relation(fields: [planId], references: [id], onDelete: Cascade)
+
+  @@unique([planId, currencyCode, countryCode])
+  @@index([currencyCode])
+}
+
+model Subscription {
+  id                          String             @id @default(cuid())
+  tenantId                    String             @unique
+  planId                      String
+  providerCustomerId          String?
+  providerSubscriptionId      String?            @unique
+  providerPriceId             String?
+  status                      SubscriptionStatus
+  billingCurrency             CurrencyCode
+  startedAt                   DateTime
+  currentPeriodStart          DateTime
+  currentPeriodEnd            DateTime
+  cancelAtPeriodEnd           Boolean            @default(false)
+  canceledAt                  DateTime?
+  trialEndsAt                 DateTime?
+  gracePeriodEndsAt           DateTime?
+  createdAt                   DateTime           @default(now())
+  updatedAt                   DateTime           @updatedAt
+  tenant                      Tenant             @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  plan                        Plan               @relation(fields: [planId], references: [id])
+
+  @@index([planId, status])
+}
+
+model Barber {
+  id                          String       @id @default(cuid())
+  tenantId                    String
+  userId                      String?      @unique
+  displayName                 String
+  bio                         String?
+  imageUrl                    String?
+  specialties                 String[]
+  isActive                    Boolean      @default(true)
+  breakBetweenAppointmentsMin Int          @default(10)
+  googleCalendarCalendarId    String?
+  createdAt                   DateTime     @default(now())
+  updatedAt                   DateTime     @updatedAt
+  deletedAt                   DateTime?
+  tenant                      Tenant       @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  user                        User?        @relation(fields: [userId], references: [id], onDelete: SetNull)
+  workingHours                WorkingHour[]
+  timeOffs                    TimeOff[]
+  serviceAssignments          ServiceBarber[]
+  appointments                Appointment[]
+
+  @@index([tenantId, isActive])
+}
+
+model CustomerProfile {
+  id                   String          @id @default(cuid())
+  tenantId             String
+  userId               String
+  favoriteBarberId     String?
+  marketingOptIn       Boolean         @default(false)
+  notes                String?
+  createdAt            DateTime        @default(now())
+  updatedAt            DateTime        @updatedAt
+  tenant               Tenant          @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  user                 User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  appointments         Appointment[]
+
+  @@unique([tenantId, userId])
+  @@index([tenantId])
+}
+
+model Service {
+  id                   String          @id @default(cuid())
+  tenantId             String
+  category             String?
+  name                 String
+  description          String?
+  priceMinor           Int
+  currencyCode         CurrencyCode
+  durationMin          Int
+  isActive             Boolean         @default(true)
+  isCombo              Boolean         @default(false)
+  sortOrder            Int             @default(0)
+  createdAt            DateTime        @default(now())
+  updatedAt            DateTime        @updatedAt
+  deletedAt            DateTime?
+  tenant               Tenant          @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  barberAssignments    ServiceBarber[]
+  appointmentItems     AppointmentService[]
+
+  @@index([tenantId, isActive])
+  @@index([tenantId, category])
+}
+
+model ServiceBarber {
+  id          String   @id @default(cuid())
+  serviceId   String
+  barberId    String
+  createdAt   DateTime @default(now())
+  service     Service  @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+  barber      Barber   @relation(fields: [barberId], references: [id], onDelete: Cascade)
+
+  @@unique([serviceId, barberId])
+  @@index([barberId])
+}
+
+model Appointment {
+  id                    String                    @id @default(cuid())
+  tenantId              String
+  customerProfileId     String
+  barberId              String
+  startsAt              DateTime
+  endsAt                DateTime
+  timezone              String
+  status                AppointmentStatus        @default(PENDING)
+  notes                 String?
+  cancellationReason    String?
+  source                String                   @default("web")
+  googleEventId         String?
+  paymentRequired       Boolean                  @default(false)
+  paymentStatus         PaymentStatus            @default(PENDING)
+  createdAt             DateTime                 @default(now())
+  updatedAt             DateTime                 @updatedAt
+  cancelledAt           DateTime?
+  completedAt           DateTime?
+  tenant                Tenant                   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  customerProfile       CustomerProfile          @relation(fields: [customerProfileId], references: [id], onDelete: Restrict)
+  barber                Barber                   @relation(fields: [barberId], references: [id], onDelete: Restrict)
+  services              AppointmentService[]
+  statusHistory         AppointmentStatusHistory[]
+  payments              Payment[]
+
+  @@index([tenantId, startsAt])
+  @@index([barberId, startsAt, endsAt])
+  @@index([customerProfileId, startsAt])
+}
+
+model AppointmentService {
+  id              String       @id @default(cuid())
+  appointmentId   String
+  serviceId       String
+  serviceName     String
+  priceMinor      Int
+  currencyCode    CurrencyCode
+  durationMin     Int
+  createdAt       DateTime     @default(now())
+  appointment     Appointment  @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+  service         Service      @relation(fields: [serviceId], references: [id], onDelete: Restrict)
+
+  @@index([appointmentId])
+}
+
+model AppointmentStatusHistory {
+  id             String            @id @default(cuid())
+  appointmentId  String
+  fromStatus     AppointmentStatus?
+  toStatus       AppointmentStatus
+  changedById    String?
+  reason         String?
+  createdAt      DateTime          @default(now())
+  appointment    Appointment       @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+
+  @@index([appointmentId, createdAt])
+}
+
+model Payment {
+  id                    String          @id @default(cuid())
+  tenantId              String
+  appointmentId         String?
+  invoiceId             String?
+  type                  PaymentType
+  provider              String
+  providerPaymentId     String?         @unique
+  amountMinor           Int
+  currencyCode          CurrencyCode
+  status                PaymentStatus   @default(PENDING)
+  paymentMethod         String?
+  pixQrCode             String?
+  paidAt                DateTime?
+  failedAt              DateTime?
+  refundedAt            DateTime?
+  expiresAt             DateTime?
+  metadata              Json?
+  createdAt             DateTime        @default(now())
+  updatedAt             DateTime        @updatedAt
+  tenant                Tenant          @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  appointment           Appointment?    @relation(fields: [appointmentId], references: [id], onDelete: SetNull)
+  invoice               BillingInvoice? @relation(fields: [invoiceId], references: [id], onDelete: SetNull)
+
+  @@index([tenantId, status])
+  @@index([appointmentId])
+}
+
+model BillingInvoice {
+  id                    String          @id @default(cuid())
+  tenantId              String
+  subscriptionId        String?
+  externalInvoiceId     String?         @unique
+  amountDueMinor        Int
+  amountPaidMinor       Int             @default(0)
+  currencyCode          CurrencyCode
+  status                PaymentStatus   @default(PENDING)
+  dueAt                 DateTime
+  paidAt                DateTime?
+  createdAt             DateTime        @default(now())
+  updatedAt             DateTime        @updatedAt
+  tenant                Tenant          @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  payments              Payment[]
+
+  @@index([tenantId, dueAt])
+}
+
+model WorkingHour {
+  id             String    @id @default(cuid())
+  tenantId       String
+  barberId       String?
+  weekday        Int
+  startMinute    Int
+  endMinute      Int
+  isActive       Boolean   @default(true)
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+  tenant         Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  barber         Barber?   @relation(fields: [barberId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, weekday])
+  @@index([barberId, weekday])
+}
+
+model TimeOff {
+  id             String    @id @default(cuid())
+  tenantId       String
+  barberId       String?
+  startsAt       DateTime
+  endsAt         DateTime
+  reason         String?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+  tenant         Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  barber         Barber?   @relation(fields: [barberId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, startsAt, endsAt])
+  @@index([barberId, startsAt, endsAt])
+}
+
+model IntegrationConnection {
+  id                 String              @id @default(cuid())
+  tenantId           String
+  barberId           String?
+  userId             String?
+  provider           IntegrationProvider
+  externalAccountId  String?
+  accessToken        String?             @db.Text
+  refreshToken       String?             @db.Text
+  expiresAt          DateTime?
+  metadata           Json?
+  createdAt          DateTime            @default(now())
+  updatedAt          DateTime            @updatedAt
+  tenant             Tenant              @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, provider])
+}
+
+model Notification {
+  id               String              @id @default(cuid())
+  tenantId         String
+  userId           String?
+  channel          NotificationChannel
+  templateKey      String
+  locale           LocaleCode
+  payload          Json
+  status           NotificationStatus  @default(PENDING)
+  sentAt           DateTime?
+  errorMessage     String?
+  createdAt        DateTime            @default(now())
+  updatedAt        DateTime            @updatedAt
+  tenant           Tenant              @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  user             User?               @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([tenantId, status])
+}
+
+model AuditLog {
+  id             String          @id @default(cuid())
+  tenantId       String?
+  actorUserId    String?
+  actorType      AuditActorType
+  action         String
+  entityType     String
+  entityId       String
+  metadata       Json?
+  createdAt      DateTime        @default(now())
+  tenant         Tenant?         @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  actorUser      User?           @relation(fields: [actorUserId], references: [id], onDelete: SetNull)
+
+  @@index([tenantId, action, createdAt])
+  @@index([actorUserId, createdAt])
+}
+
+model AIConversation {
+  id               String                @id @default(cuid())
+  tenantId         String
+  userId           String
+  status           AIConversationStatus  @default(ACTIVE)
+  locale           LocaleCode
+  title            String?
+  createdAt        DateTime              @default(now())
+  updatedAt        DateTime              @updatedAt
+  tenant           Tenant                @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  user             User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  messages         AIMessage[]
+
+  @@index([tenantId, userId, createdAt])
+}
+
+model AIMessage {
+  id               String          @id @default(cuid())
+  tenantId         String
+  conversationId   String
+  userId           String?
+  role             AIMessageRole
+  content          String          @db.Text
+  toolName         String?
+  toolPayload      Json?
+  createdAt        DateTime        @default(now())
+  tenant           Tenant          @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  conversation     AIConversation  @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  user             User?           @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([conversationId, createdAt])
+  @@index([tenantId, createdAt])
+}
+
+model TenantSettings {
+  id                              String    @id @default(cuid())
+  tenantId                        String    @unique
+  allowReschedule                 Boolean   @default(true)
+  allowCustomerCancellation       Boolean   @default(true)
+  allowBarberManagedReschedule    Boolean   @default(true)
+  leadTimeForBookingMin           Int       @default(60)
+  maxAdvanceBookingDays           Int       @default(60)
+  noShowGraceMin                  Int       @default(10)
+  aiSystemPrompt                  String?   @db.Text
+  createdAt                       DateTime  @default(now())
+  updatedAt                       DateTime  @updatedAt
+  tenant                          Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+}
+
+model LocaleSettings {
+  id                 String      @id @default(cuid())
+  tenantId           String      @unique
+  defaultLocale      LocaleCode  @default(PT_BR)
+  supportedLocales   LocaleCode[]
+  createdAt          DateTime    @default(now())
+  updatedAt          DateTime    @updatedAt
+  tenant             Tenant      @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+}
+
+model CurrencySettings {
+  id                   String         @id @default(cuid())
+  tenantId             String         @unique
+  defaultCurrency      CurrencyCode   @default(BRL)
+  supportedCurrencies  CurrencyCode[]
+  createdAt            DateTime       @default(now())
+  updatedAt            DateTime       @updatedAt
+  tenant               Tenant         @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+}
